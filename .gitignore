@@ -1,0 +1,34 @@
+# 运行时数据，别提交
+config.json
+sessions.json
+douyin.json
+bili.json
+diary.json
+usage.json
+qzone-social.json
+*.sqlite
+*.sqlite-journal
+*.log
+logs/
+modules-data/
+plugins-data/
+
+# 抖音登录态 / 浏览器缓存
+edge-profile/
+.aurabot-cache/
+
+# 本地临时
+*.bak
+*.bak-*
+*.zip
+backups/
+
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,24 @@
+{
+  "id": "douyin",
+  "name": "刷抖音",
+  "version": "2.2.0",
+  "description": "用专用浏览器刷抖音：看推荐、点赞评论，把好玩的视频分享给主人，也能看别人发来的抖音链接。",
+  "category": "platform",
+  "tags": [
+    "抖音",
+    "短视频"
+  ],
+  "author": "Aurabot",
+  "license": "MIT",
+  "api": 1,
+  "minPluginVersion": "1.2.0",
+  "requires": [],
+  "capabilities": [
+    "network",
+    "filesystem",
+    "process",
+    "plugin-config",
+    "plugin-internals"
+  ],
+  "homepage": "https://github.com/accomplish07zrh-eng/dsh-aurabot-qq"
+}

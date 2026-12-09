@@ -1,0 +1,317 @@
+# Aurabot —— DSH bundle patch（插件自带的挂载声明）
+#
+# 1) aurabot：插件本体（宿主半边 src/host.js + 网页半边 client/client.js）
+# 2) 三个 agent preset，只给 Aurabot 自己建的 QQ 会话/子智能体用：
+#    - aurabot-private：主人私聊，完整工具 + 大肥鱼人格
+#    - aurabot-private-long：同上，另挂 jobs + schedule（面板「长任务模式」打开时用，默认关）
+#    - aurabot-social ：群聊 / 其他人私聊，没有任何本地工具（shell / 文件 / 网络），只有插件按会话挂的 QQ 工具
+#    - aurabot-subagent：插件内部委派给子智能体（hub.runSubagentTurn）时用——不带人格，只带本机操作工具，
+#      子级拿它自己的任务书干活（手机逛逛等），不继承 QQ 会话的工具组成
+#    人格通过提示词变量 {{aurabot_persona}} 放在系统提示词最前面（由插件注册，面板切换人格即时生效）。
+- insert:
+    - id: aurabot
+      name: dsh-aurabot-qq
+    - id: preset-aurabot-private
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: aurabot-private
+        name: Aurabot · 主人私聊
+        description: 大肥鱼在 QQ 上和主人私聊时用：人格 + 完整工具
+        order: 60
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: "{{aurabot_persona}}\n\n{{aurabot_rules_private}}"
+              # 人格独占系统提示词：不带 DSH 那一大段编程助手身份和工具指南（实测私聊从 1~4 分钟一轮降下来）。
+              # 工具照样挂着，模型靠工具定义本身就会用。
+              complete: true
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+                # DSH 默认窗口的 80% 才压缩：DeepSeek V4 这类 100 万窗口要长到约 80 万 token 才压一次，
+                # 之前每轮都把几十万 token 的历史整段重发，越聊越慢、越聊越贵。改成 25% 就压缩、保留最近 5% 原文：
+                # 100 万窗口约 25 万压一次；12.8 万窗口约 3.2 万压一次，保留部分始终小于门槛。
+                config:
+                  thresholdRatio: 0.85
+                  retainRatio: 0.2
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+    - id: preset-aurabot-private-long
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: aurabot-private-long
+        name: Aurabot · 主人私聊（长任务模式）
+        description: 主人私聊 + 后台任务（jobs）和定时任务（schedule）：长任务跑完会自动唤醒她回报
+        order: 62
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: "{{aurabot_persona}}\n\n{{aurabot_rules_private}}"
+              # 人格独占系统提示词：不带 DSH 那一大段编程助手身份和工具指南（实测私聊从 1~4 分钟一轮降下来）。
+              # 工具照样挂着，模型靠工具定义本身就会用。
+              complete: true
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+                # DSH 默认窗口的 80% 才压缩：DeepSeek V4 这类 100 万窗口要长到约 80 万 token 才压一次，
+                # 之前每轮都把几十万 token 的历史整段重发，越聊越慢、越聊越贵。改成 25% 就压缩、保留最近 5% 原文：
+                # 100 万窗口约 25 万压一次；12.8 万窗口约 3.2 万压一次，保留部分始终小于门槛。
+                config:
+                  thresholdRatio: 0.85
+                  retainRatio: 0.2
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          # 长任务模式：后台跑命令、完成后自动唤醒；以及一次性/周期定时任务
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+    # 子智能体专用：插件 hub.runSubagentTurn 派活时指定（request.agentPreset）。
+    # 不带人格（DSH 默认编程助手身份更适合执行自足任务书），只给本机操作工具；
+    # 父级是 aurabot-social（零本地工具），子级不显式指定就会继承它、拿不到 shell——手机任务就废了。
+    - id: preset-aurabot-subagent
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: aurabot-subagent
+        name: Aurabot · 子智能体
+        description: 插件内部委派任务的子智能体用：无 QQ 人格，带本机命令与文件工具，自己动手完成自足任务
+        order: 59
+        plugins:
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+                # DSH 默认窗口的 80% 才压缩：DeepSeek V4 这类 100 万窗口要长到约 80 万 token 才压一次，
+                # 之前每轮都把几十万 token 的历史整段重发，越聊越慢、越聊越贵。改成 25% 就压缩、保留最近 5% 原文：
+                # 100 万窗口约 25 万压一次；12.8 万窗口约 3.2 万压一次，保留部分始终小于门槛。
+                config:
+                  thresholdRatio: 0.85
+                  retainRatio: 0.2
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+    - id: preset-aurabot-social
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: aurabot-social
+        name: Aurabot · 群聊
+        description: 大肥鱼在 QQ 群和陌生人私聊时用：人格 + 只有 QQ 社交工具，没有任何电脑操作能力
+        order: 61
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: "{{aurabot_persona}}\n\n{{aurabot_rules_social}}"
+              complete: true
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+                # DSH 默认窗口的 80% 才压缩：DeepSeek V4 这类 100 万窗口要长到约 80 万 token 才压一次，
+                # 之前每轮都把几十万 token 的历史整段重发，越聊越慢、越聊越贵。改成 25% 就压缩、保留最近 5% 原文：
+                # 100 万窗口约 25 万压一次；12.8 万窗口约 3.2 万压一次，保留部分始终小于门槛。
+                config:
+                  thresholdRatio: 0.85
+                  retainRatio: 0.2
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+    # 群聊「主人本机工具」档：只有 group.ownerTools 打开的群才用（默认关）。
+    # 人格按群聊写（group-owner），工具照 private 配；hub 在别人说话那一轮用 tools.restrict
+    # 把核心工具收走，只留插件自己的社交工具，所以这一档不能直接复用 full。
+    - id: preset-aurabot-group-owner
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: aurabot-group-owner
+        name: Aurabot · 群聊（主人动手）
+        description: 主人在群里让它动本机时用：人格照群聊，工具是完整的一套
+        order: 62
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: "{{aurabot_persona}}\n\n{{aurabot_rules_group_owner}}"
+              complete: true
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+                # DSH 默认窗口的 80% 才压缩：DeepSeek V4 这类 100 万窗口要长到约 80 万 token 才压一次，
+                # 之前每轮都把几十万 token 的历史整段重发，越聊越慢、越聊越贵。改成 25% 就压缩、保留最近 5% 原文：
+                # 100 万窗口约 25 万压一次；12.8 万窗口约 3.2 万压一次，保留部分始终小于门槛。
+                config:
+                  thresholdRatio: 0.85
+                  retainRatio: 0.2
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+    # 自驱引擎专用：她自己的后台会话（system:autotelic*）用（docs/AUTOTELIC-PLAN.md §3 P0.1）。
+    # 必须插在 preset-aurabot-social 之后：test/subagent-delegation.test.js 从 subagent 切到
+    # 第一个 social，插前面会打挂那条切片断言。首期不给 bash / pwsh（lethal trifecta，§4.7 选 A）：
+    # 只留 fs / fs-search / compaction，不带任何 QQ 社交工具。人格照 social（她还是她，只是换了手）。
+    - id: preset-aurabot-autotelic
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: aurabot-autotelic
+        name: Aurabot · 自驱
+        description: 自驱引擎后台会话专用：人格 + 本机只读文件工具；没有 shell、没有 QQ 社交工具
+        order: 63
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: "{{aurabot_persona}}\n\n{{aurabot_rules_social}}"
+              complete: true
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+                # DSH 默认窗口的 80% 才压缩：DeepSeek V4 这类 100 万窗口要长到约 80 万 token 才压一次，
+                # 之前每轮都把几十万 token 的历史整段重发，越聊越慢、越聊越贵。改成 25% 就压缩、保留最近 5% 原文：
+                # 100 万窗口约 25 万压一次；12.8 万窗口约 3.2 万压一次，保留部分始终小于门槛。
+                config:
+                  thresholdRatio: 0.85
+                  retainRatio: 0.2
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
