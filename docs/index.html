@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大肥鱼 · 住在 QQ 和抖音里的鲸鱼娘</title>
+<meta name="description" content="一个会毒舌、会画图、会刷抖音、会进群聊天、还会自己写日记的 AI 鲸鱼娘。开源整合包，MIT 协议。">
+<meta name="theme-color" content="#061726">
+<meta property="og:type" content="website">
+<meta property="og:title" content="大肥鱼 · 住在 QQ 和抖音里的鲸鱼娘">
+<meta property="og:description" content="会毒舌、会画图、会刷抖音、会进群接梗的 AI 伙伴。开源整合包。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐋</text></svg>">
+<style>
+  :root {
+    --bg: #05131f;
+    --bg-2: #081d2e;
+    --card: rgba(255,255,255,.045);
+    --card-line: rgba(140,220,255,.16);
+    --text: #e8f4fb;
+    --muted: #93b4c9;
+    --aqua: #5fe3ff;
+    --aqua-2: #2ea8d8;
+    --pink: #ff8fb8;
+    --radius: 18px;
+    --max: 1080px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: var(--aqua); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { width: min(100% - 40px, var(--max)); margin-inline: auto; }
+
+  /* ---------- 背景海 ---------- */
+  .sea { position: fixed; inset: 0; z-index: -1; overflow: hidden; background:
+      radial-gradient(1200px 600px at 50% -10%, #0d3450 0%, transparent 60%),
+      radial-gradient(900px 500px at 90% 110%, #0a2a44 0%, transparent 55%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  }
+  .bubble { position: absolute; bottom: -60px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(140,220,255,.06) 60%, transparent 70%);
+    animation: rise linear infinite; opacity: 0; }
+  @keyframes rise {
+    0%   { transform: translateY(0) translateX(0) scale(.7); opacity: 0; }
+    12%  { opacity: .55; }
+    85%  { opacity: .25; }
+    100% { transform: translateY(-115vh) translateX(30px) scale(1.15); opacity: 0; }
+  }
+  .ray { position: absolute; top: -20%; width: 26vw; height: 130vh; filter: blur(38px);
+    background: linear-gradient(180deg, rgba(95,227,255,.16), transparent 70%);
+    transform: rotate(12deg); pointer-events: none; }
+
+  /* ---------- 导航 ---------- */
+  header { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(14px);
+    background: rgba(5,19,31,.72); border-bottom: 1px solid rgba(95,227,255,.10); }
+  nav { display: flex; align-items: center; gap: 22px; height: 62px; }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: .5px; color: var(--text); }
+  .logo svg { width: 26px; height: 26px; }
+  nav .spacer { flex: 1; }
+  nav a.navlink { color: var(--muted); font-size: 14.5px; }
+  nav a.navlink:hover { color: var(--aqua); text-decoration: none; }
+  .nav-cta { font-size: 14px; padding: 8px 15px; border-radius: 999px;
+    border: 1px solid var(--card-line); color: var(--text); }
+  .nav-cta:hover { background: rgba(95,227,255,.10); text-decoration: none; }
+
+  /* ---------- 首屏 ---------- */
+  .hero { padding: 92px 0 66px; position: relative; }
+  .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--aqua);
+    border: 1px solid rgba(95,227,255,.28); background: rgba(95,227,255,.07);
+    padding: 5px 13px; border-radius: 999px; letter-spacing: .3px; }
+  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--aqua); box-shadow: 0 0 10px var(--aqua); }
+  h1 { font-size: clamp(34px, 5.6vw, 60px); line-height: 1.18; margin: 20px 0 16px; letter-spacing: -1px; }
+  h1 .grad { background: linear-gradient(100deg, #7fefff 0%, #5fe3ff 40%, #9fe6ff 70%, #ffb3d1 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: 17px; color: var(--muted); max-width: 40em; margin: 0 0 30px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
+    font-weight: 600; font-size: 15px; transition: transform .16s ease, box-shadow .16s ease; }
+  .btn:hover { transform: translateY(-2px); text-decoration: none; }
+  .btn-primary { background: linear-gradient(120deg, #46d8ff, #2ea8d8); color: #04202f;
+    box-shadow: 0 10px 30px -12px rgba(70,216,255,.7); }
+  .btn-ghost { border: 1px solid var(--card-line); color: var(--text); background: rgba(255,255,255,.03); }
+  .stats { display: flex; gap: 34px; margin-top: 42px; flex-wrap: wrap; }
+  .stat b { display: block; font-size: 24px; color: var(--text); }
+  .stat span { font-size: 13px; color: var(--muted); }
+
+  /* 鲸鱼尾巴 */
+  .whale { position: relative; display: grid; place-items: center; }
+  .whale .halo { position: absolute; width: 300px; height: 300px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(95,227,255,.22), transparent 62%); filter: blur(6px); }
+  .whale svg { width: min(320px, 78vw); height: auto; animation: sway 7s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform: rotate(-5deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-10px); } }
+
+  /* ---------- 通用小节 ---------- */
+  section { padding: 74px 0; }
+  .sec-head { margin-bottom: 38px; }
+  .kicker { font-size: 13px; letter-spacing: 2px; color: var(--aqua-2); text-transform: uppercase; }
+  h2 { font-size: clamp(24px, 3.2vw, 34px); margin: 8px 0 10px; letter-spacing: -.5px; }
+  .sec-head p { color: var(--muted); margin: 0; max-width: 46em; }
+
+  /* ---------- 功能卡 ---------- */
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius);
+    padding: 22px 20px; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+  .card:hover { transform: translateY(-4px); border-color: rgba(95,227,255,.42); background: rgba(95,227,255,.06); }
+  .card .ico { font-size: 24px; line-height: 1; }
+  .card h3 { font-size: 16px; margin: 14px 0 6px; }
+  .card p { font-size: 13.5px; color: var(--muted); margin: 0; }
+
+  /* ---------- 对话演示 ---------- */
+  .chat { max-width: 620px; margin: 0 auto; }
+  .msg { display: flex; gap: 10px; margin-bottom: 14px; align-items: flex-end; }
+  .msg .av { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    font-size: 17px; background: linear-gradient(140deg, #1a4b6b, #0c2a40); border: 1px solid var(--card-line); }
+  .bubble-t { background: rgba(255,255,255,.06); border: 1px solid var(--card-line);
+    padding: 10px 15px; border-radius: 16px; font-size: 14.5px; max-width: 78%; }
+  .msg.me { flex-direction: row-reverse; }
+  .msg.me .bubble-t { background: linear-gradient(120deg, rgba(95,227,255,.20), rgba(46,168,216,.14));
+    border-color: rgba(95,227,255,.34); }
+  .note { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 18px; }
+
+  /* ---------- 步骤 ---------- */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+  .step { background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius); padding: 22px; }
+  .step::before { counter-increment: s; content: "0" counter(s); display: block; font-size: 12px;
+    letter-spacing: 2px; color: var(--aqua-2); margin-bottom: 8px; }
+  .step h3 { font-size: 16px; margin: 0 0 8px; }
+  .step p { font-size: 13.5px; color: var(--muted); margin: 0 0 14px; }
+  code, pre { font-family: ui-monospace, "SF Mono", Consolas, "Courier New", monospace; }
+  pre { background: #04111b; border: 1px solid rgba(95,227,255,.14); border-radius: 12px;
+    padding: 13px 15px; overflow-x: auto; font-size: 12.5px; color: #bfe6f7; margin: 0; }
+  .step pre { margin: 0; }
+
+  /* ---------- 亮点 ---------- */
+  .hits { display: grid; gap: 14px; }
+  .hit { display: grid; grid-template-columns: 44px 1fr; gap: 16px; align-items: start;
+    background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius); padding: 20px 22px; }
+  .hit .n { font-size: 13px; color: var(--aqua); border: 1px solid rgba(95,227,255,.3);
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; }
+  .hit h3 { margin: 0 0 4px; font-size: 15.5px; }
+  .hit p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  /* ---------- 问答 ---------- */
+  details { background: var(--card); border: 1px solid var(--card-line); border-radius: 14px;
+    padding: 16px 20px; margin-bottom: 10px; }
+  details[open] { border-color: rgba(95,227,255,.34); }
+  summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--aqua); font-weight: 400; }
+  details[open] summary::after { content: "–"; }
+  details p { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+
+  /* ---------- 页脚 ---------- */
+  footer { border-top: 1px solid rgba(95,227,255,.10); padding: 34px 0 46px; margin-top: 40px;
+    font-size: 13px; color: var(--muted); }
+  .foot-row { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center; }
+
+  /* ---------- 进场 ---------- */
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .whale { order: -1; }
+    .whale svg { width: min(240px, 62vw); }
+    .cards { grid-template-columns: repeat(2, 1fr); }
+    .steps { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .hero { padding: 62px 0 40px; }
+    .cards { grid-template-columns: 1fr; }
+    .stats { gap: 22px; }
+    nav a.navlink { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bubble, .whale svg { animation: none; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sea" aria-hidden="true">
+  <div class="ray" style="left:6%"></div>
+  <div class="ray" style="left:58%; opacity:.6"></div>
+  <div class="bubble" style="left:8%;  width:14px; height:14px; animation-duration:19s; animation-delay:1s;"></div>
+  <div class="bubble" style="left:22%; width:9px;  height:9px;  animation-duration:15s; animation-delay:6s;"></div>
+  <div class="bubble" style="left:38%; width:20px; height:20px; animation-duration:24s; animation-delay:3s;"></div>
+  <div class="bubble" style="left:54%; width:11px; height:11px; animation-duration:17s; animation-delay:9s;"></div>
+  <div class="bubble" style="left:71%; width:16px; height:16px; animation-duration:21s; animation-delay:4s;"></div>
+  <div class="bubble" style="left:86%; width:8px;  height:8px;  animation-duration:14s; animation-delay:11s;"></div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a class="logo" href="#top">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M6 34c0-9 7-16 16-16 6 0 11 3 14 8 3-5 8-8 14-8 9 0 16 7 16 16 0 9-7 16-16 16-6 0-11-3-14-8-3 5-8 8-14 8C13 50 6 43 6 34Z" fill="url(#g)"/>
+        <circle cx="24" cy="31" r="2.6" fill="#04202f"/>
+        <circle cx="42" cy="31" r="2.6" fill="#04202f"/>
+        <path d="M22 40c4 3 9 3 13 0" stroke="#04202f" stroke-width="2.4" stroke-linecap="round"/>
+        <defs><linearGradient id="g" x1="6" y1="18" x2="58" y2="52" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#8ff0ff"/><stop offset="1" stop-color="#2ea8d8"/></linearGradient></defs>
+      </svg>
+      大肥鱼
+    </a>
+    <div class="spacer"></div>
+    <a class="navlink" href="#features">功能</a>
+    <a class="navlink" href="#start">安装</a>
+    <a class="navlink" href="#faq">常见问题</a>
+    <a class="nav-cta" href="https://github.com/zxlune-77/aurabot-dafeiyu-pack" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- ================= 首屏 ================= -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="badge"><span class="dot"></span>开源整合包 · MIT</span>
+        <h1>住在 QQ 和抖音里的<br><span class="grad">鲸鱼娘</span></h1>
+        <p class="lede">
+          她不是那种「请问有什么可以帮您」的机器人。<br>
+          她会毒舌、会画图、会自己刷抖音、会在群里接梗，<br>
+          还会半夜自己写一篇空间日记，然后假装什么都没发生。
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/zxlune-77/aurabot-dafeiyu-pack" target="_blank" rel="noopener">去 GitHub 看代码 ↗</a>
+          <a class="btn btn-ghost" href="#start">怎么跑起来</a>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>2</b><span>个平台 · QQ + 抖音</span></div>
+          <div class="stat"><b>12</b><span>项能力开箱即用</span></div>
+          <div class="stat"><b>24</b><span>条踩坑记录</span></div>
+        </div>
+      </div>
+
+      <div class="whale">
+        <div class="halo"></div>
+        <svg viewBox="0 0 260 200" fill="none" aria-label="小鲸鱼插画">
+          <!-- 尾巴 -->
+          <path d="M196 96c14-16 34-24 44-18 8 5 4 17-8 26-10 7-24 12-36 12z" fill="url(#tail)"/>
+          <path d="M196 96c6-18 2-38-6-44-7-5-15 4-14 18 1 12 6 22 12 28z" fill="url(#tail)"/>
+          <!-- 身体 -->
+          <path d="M42 118c0-34 30-60 72-60 44 0 78 24 78 58 0 32-32 56-76 56-44 0-74-24-74-54z" fill="url(#tail)"/>
+          <!-- 肚皮 -->
+          <path d="M60 146c10 8 30 14 52 14 24 0 44-6 56-16-6 16-30 28-58 28-26 0-44-10-50-26z" fill="rgba(255,255,255,.32)"/>
+          <!-- 眼睛 -->
+          <circle cx="104" cy="112" r="5.2" fill="#04202f"/>
+          <circle cx="106" cy="110" r="1.7" fill="#eafcff"/>
+          <!-- 腮红 -->
+          <ellipse cx="86" cy="128" rx="8.5" ry="5" fill="#ffb3d1" opacity=".5"/>
+          <!-- 嘴 -->
+          <path d="M117 130c4 3.4 8 4.6 11 4.6" stroke="#04202f" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <!-- 鳍 -->
+          <path d="M132 142c10 8 10 18 2 22-8 3-16-2-18-10z" fill="rgba(4,32,47,.16)"/>
+          <!-- 水花 -->
+          <g opacity=".55" fill="#9fe9ff">
+            <circle cx="120" cy="30" r="2.6"/>
+            <circle cx="130" cy="18" r="1.8"/>
+            <circle cx="112" cy="16" r="1.4"/>
+          </g>
+          <defs><linearGradient id="tail" x1="20" y1="30" x2="240" y2="190" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#a9f2ff"/><stop offset=".6" stop-color="#4fd0f5"/><stop offset="1" stop-color="#1f7fae"/>
+          </linearGradient></defs>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 功能 ================= -->
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">What she can do</div>
+        <h2>她能干的事，比你想的多</h2>
+        <p>这些都跑通了、上过线、挨过真实群聊的毒打。不是演示视频里的那种「可以支持」。</p>
+      </div>
+
+      <div class="cards">
+        <div class="card reveal"><div class="ico">💬</div><h3>QQ 私聊 · 群聊</h3><p>真人感短句，会拆成好几条发，会发表情包和语音条。群里有人 @ 她，她就吭声。</p></div>
+        <div class="card reveal"><div class="ico">🐟</div><h3>抖音群聊</h3><p>真浏览器进群，能接梗、会损人、会点名叫人。发太快会被限流，所以她自己会喘口气。</p></div>
+        <div class="card reveal"><div class="ico">🖼️</div><h3>画图</h3><p>写一行 <code>[画图]</code> 就真画一张发出来，还能拿群友发的图当参考图改。</p></div>
+        <div class="card reveal"><div class="ico">🎬</div><h3>生成视频</h3><p><code>[生成视频]</code> 描述一段画面，几分钟后群里多一条五秒视频。</p></div>
+        <div class="card reveal"><div class="ico">👀</div><h3>看群友发的图</h3><p>抖音的图是加密存的，下载只有乱码——所以改成直接从屏幕上「拍」下来再看。</p></div>
+        <div class="card reveal"><div class="ico">🧠</div><h3>长期记忆</h3><p>本地向量库，聊过的事会自己想起来。不提「根据我的记忆」，就是自然地接上。</p></div>
+        <div class="card reveal"><div class="ico">📔</div><h3>空间日记</h3><p>到点自己写说说，配自己画的图，发 QQ 空间。</p></div>
+        <div class="card reveal"><div class="ico">🎭</div><h3>人设热加载</h3><p>人设就是一个 Markdown 文件，改完立刻生效，不用重启。</p></div>
+        <div class="card reveal"><div class="ico">🧩</div><h3>梗维基</h3><p>群里抛梗她先查词库，不硬猜。查不到就按字面顺着玩。</p></div>
+        <div class="card reveal"><div class="ico">🎵</div><h3>B 站 / 点歌</h3><p>刷推荐、评论、分享；直播时能点歌、念弹幕。</p></div>
+        <div class="card reveal"><div class="ico">😤</div><h3>暴走模式</h3><p>主人一句话开喷，15 句或 26 句连着来。说停就停，每句之前都检查一次。</p></div>
+        <div class="card reveal"><div class="ico">🛠️</div><h3>模块系统</h3><p>写个 JS 就能给她加技能：加提示词、加工具、加面板、加定时任务。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 对话 ================= -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head reveal" style="text-align:center">
+        <div class="kicker">Taste</div>
+        <h2>她说话大概是这样</h2>
+        <p style="margin-inline:auto">人设的底色是毒舌，但不是阴阳怪气——损完照样把事办了。</p>
+      </div>
+
+      <div class="chat reveal">
+        <div class="msg me"><div class="av">💬</div><div class="bubble-t">在吗，帮我看看这图里写了啥</div></div>
+        <div class="msg"><div class="av">🐋</div><div class="bubble-t">杂鱼 图都不会自己看<br>四个公司名 Anthropic、OpenAI、ClosedAI、Misanthropic——最后俩是来搞笑的吧</div></div>
+        <div class="msg me"><div class="av">💬</div><div class="bubble-t">画一张你自己</div></div>
+        <div class="msg"><div class="av">🐋</div><div class="bubble-t">行 等我摆个姿势<br>[画图] 鲸鱼娘女仆，蓝色长卷发发尾渐变浅海蓝，白色荷叶边头饰，蓝白围裙，沙滩夕阳，回头笑</div></div>
+        <div class="note">真实日志里抽的对话，稍微修了标点。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 安装 ================= -->
+  <section id="start">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">Quick start</div>
+        <h2>三步把它跑起来</h2>
+        <p>需要 Windows、Node.js ≥ 22.13、一个 QQ 小号，和一个能用的模型 key。</p>
+      </div>
+
+      <div class="steps">
+        <div class="step reveal">
+          <h3>装插件</h3>
+          <p>把仓库里的 <code>plugin/</code> 放进 DSH 的 profile，或者直接装官方版再打补丁。</p>
+          <pre>Copy-Item .\plugin `
+  "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-aurabot-qq" -Recurse</pre>
+        </div>
+        <div class="step reveal">
+          <h3>铺模块和人设</h3>
+          <p>脚本会拷抖音模块、梗维基、脱敏人设，并生成配置模板。</p>
+          <pre>.\scripts\install.ps1</pre>
+        </div>
+        <div class="step reveal">
+          <h3>填四个地方</h3>
+          <p>打开 <code>config.json</code>，填你自己的 QQ、机器人 QQ、模型和生图接口。</p>
+          <pre>"ownerQQ": "你的QQ",
+"botQQ": "机器人的QQ",
+"imageGen": { "apiKey": "sk-..." }</pre>
+        </div>
+      </div>
+      <p class="note" style="text-align:left;margin-top:22px">
+        ⚠️ 一定要确认 <code>dryRun</code> 和 <code>debug</code> 都是 <code>false</code>——否则她所有的消息都会静默消失。
+        这是这个项目最坑的一个坑。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 技术亮点 ================= -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">Under the hood</div>
+        <h2>三个真的很难的地方</h2>
+        <p>这个项目最有意思的部分不是「接了个模型」，是把一个网页机器人驯服到像真人。</p>
+      </div>
+      <div class="hits">
+        <div class="hit reveal"><div class="n">01</div><div>
+          <h3>抖音的图是加密的</h3>
+          <p>聊天图片在服务端是加密存的，按地址下载拿到的是 <code>56 92 72 0c…</code> 这种乱码。最后绕开的办法是：从页面上已经解密的那张图用 canvas 重新导出——相当于拍屏幕。</p>
+        </div></div>
+        <div class="hit reveal"><div class="n">02</div><div>
+          <h3>群聊里不能给她开工具</h3>
+          <p>开了工具她就会乱查东西、还容易泄露隐私。所以群里只给她纯文字，所有动作（画图 / 发视频 / 发图）靠她写 <code>[标记]</code>，由模块代劳。</p>
+        </div></div>
+        <div class="hit reveal"><div class="n">03</div><div>
+          <h3>「她突然不说话了」查了一整天</h3>
+          <p>不是崩了，是会话冷却退避按分钟算：一次 429 就锁两分钟，连着几次锁到两小时。改成秒级之后，她自己就缓过来了。</p>
+        </div></div>
+      </div>
+      <p class="note" style="text-align:left;margin-top:20px">
+        完整 24 条都在仓库的 <a href="https://github.com/zxlune-77/aurabot-dafeiyu-pack/blob/main/docs/PITFALLS.md" target="_blank" rel="noopener">docs/PITFALLS.md</a> 里，想看怎么踩的、怎么修的，那儿都有。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div class="kicker">FAQ</div>
+        <h2>你可能想问</h2>
+      </div>
+
+      <div class="reveal">
+        <details>
+          <summary>要花钱吗？</summary>
+          <p>代码是 MIT，白送。花钱的是模型 API。这个项目一直在用某家的免费 flash 档跑，日常聊天基本零成本；画图和生视频走的是另一个接口，也有免费额度。想效果更好就换贵一点的模型，代码不用改。</p>
+        </details>
+        <details>
+          <summary>会不会被封号？</summary>
+          <p>QQ 侧走的是 OneBot 协议，抖音侧是真人浏览器操作——但仍然是自动化，平台条款里多半是不允许的。所以：用小号、别刷屏、别发违规内容。仓库里的作者不承担封号后果，这句话得说清楚。</p>
+        </details>
+        <details>
+          <summary>能换成别的角色吗？</summary>
+          <p>能。人设就是一个 Markdown 文件，人物外观、口癖、说话风格全在里面，改完热加载立刻生效。群名、外观描述也都在配置里。</p>
+        </details>
+        <details>
+          <summary>为什么不用现成的机器人框架？</summary>
+          <p>因为要的东西现成框架都不给：抖音没有开放接口，只能真浏览器；群聊不能开工具，只能靠标记驱动；人设要能热加载、要能防提示注入。这些凑一起，只能自己写。</p>
+        </details>
+        <details>
+          <summary>macOS / Linux 能跑吗？</summary>
+          <p>插件本体是纯 Node，跨平台没问题。抖音模块目前只在 Windows 上用 Edge + CDP 验证过，macOS 要换成 Chromium 的路径，理论上能跑，没实测。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <div>© 2026 大肥鱼整合包 · MIT 协议 · 上游 <a href="https://github.com/aureth-labs/dsh-aurabot-qq" target="_blank" rel="noopener">dsh-aurabot-qq</a></div>
+    <div>
+      <a href="https://github.com/zxlune-77/aurabot-dafeiyu-pack" target="_blank" rel="noopener">仓库</a> ·
+      <a href="https://github.com/zxlune-77/aurabot-dafeiyu-pack/blob/main/docs/PITFALLS.md" target="_blank" rel="noopener">踩坑</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // 进场动画：可见就淡入，尊重 reduce-motion
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const items = document.querySelectorAll('.reveal');
+  if (reduce || !('IntersectionObserver' in window)) {
+    items.forEach((el) => el.classList.add('in'));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    items.forEach((el) => io.observe(el));
+  }
+</script>
+
+</body>
+</html>

@@ -5,6 +5,8 @@
 
 ![status](https://img.shields.io/badge/status-可用-brightgreen) ![node](https://img.shields.io/badge/node-%3E%3D22.13-blue) ![license](https://img.shields.io/badge/license-MIT-green)
 
+👉 **[产品主页（在线预览）](https://zxlune-77.github.io/aurabot-dafeiyu-pack/)** —— 不想读 README 的话，看那个就行。
+
 ---
 
 ## 这是个啥
